@@ -35,21 +35,20 @@ const els = {
 
 let defaultWelcomeImgData = '';
 
-function imageToDataUri(url) {
-  return new Promise((resolve) => {
-    const img = new Image();
-    img.onload = function() {
-      const canvas = document.createElement('canvas');
-      canvas.width = this.naturalWidth;
-      canvas.height = this.naturalHeight;
-      canvas.getContext('2d').drawImage(this, 0, 0);
-      resolve(canvas.toDataURL('image/png'));
-    };
-    img.onerror = function() {
-      resolve(url);
-    };
-    img.src = url;
-  });
+async function imageToDataUri(url) {
+  try {
+    const response = await fetch(url);
+    const blob = await response.blob();
+    return new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onloadend = () => resolve(reader.result);
+      reader.onerror = () => resolve(url);
+      reader.readAsDataURL(blob);
+    });
+  } catch (e) {
+    console.error("Failed to convert image to data URI:", e);
+    return url;
+  }
 }
 
 // --- Initialization ---
@@ -119,7 +118,6 @@ function createWelcomePageHTML() {
   
   // Use custom uploaded cover if exists, otherwise default to generated cover image
   const imgUrl = d.image || defaultWelcomeImgData || 'assets/welcome-bg.png';
-  const content = `<img src="${imgUrl}" style="width: 100%; height: 100%; object-fit: contain; display: block;" data-html2canvas-ignore="false">`;
 
   wrap.innerHTML = `
     <div class="page-preview-wrapper">
@@ -128,8 +126,8 @@ function createWelcomePageHTML() {
         <button class="btn btn-outline btn-sm" onclick="openWelcomeModal()">✏️ Upload Custom Cover</button>
         <button class="btn btn-primary btn-sm" onclick="exportPage('jahez-welcome', 'Welcome_Page')">⬇ Save Image</button>
       </div>
-      <div id="jahez-welcome" class="jahez-page welcome-page" style="padding: 0; display: block; width: 100%; aspect-ratio: 1 / 1.4142; background: transparent; border: none; box-shadow: none; min-height: auto;">
-        ${content}
+      <div id="jahez-welcome" class="jahez-page welcome-page" style="padding: 0; display: block; width: 100%; aspect-ratio: 1 / 1.4142; background-image: url('${imgUrl}'); background-size: contain; background-repeat: no-repeat; background-position: center; background-color: #fdf6ec; border: none; box-shadow: none; min-height: auto;">
+        <!-- Image is rendered as background-image for perfect PWA printing support -->
       </div>
     </div>
   `;
