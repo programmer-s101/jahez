@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="ur" dir="ltr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Jahez List - فہرست جہیز</title>
+  
+  <link rel="manifest" href="./manifest.json">
+  <meta name="theme-color" content="#7B1A1A">
+  <link rel="apple-touch-icon" href="./assets/icons/icon-192.png">
+  
+  <link rel="stylesheet" href="./css/style.css">
+  
+  <!-- HTML2Canvas and jsPDF for Export -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+<body>
+
+  <!-- Splash Screen -->
+  <div id="splash">
+    <div class="splash-inner">
+      <div class="splash-ornament">بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيم</div>
+      <div class="splash-title-ur">فہرست جہیز</div>
+      <div class="splash-title-en">Jahez List</div>
+      <div class="splash-divider"></div>
+      <div class="splash-loader"><span></span><span></span><span></span></div>
+    </div>
+  </div>
+
+  <!-- App Shell -->
+  <div id="app">
+    <!-- Header -->
+    <header class="app-header">
+      <div class="header-brand">
+        <span class="header-brand-ur">فہرست جہیز</span>
+        <span class="header-brand-en">Jahez List</span>
+      </div>
+      <div class="header-actions">
+        <button id="install-btn" class="btn btn-sm btn-gold">
+          <span>⬇ Install App</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Tabs Bar -->
+    <nav class="tabs-bar" id="tabs-container">
+      <!-- Tabs will be rendered here via JS -->
+      <button class="add-page-btn" id="add-page-btn">
+        <span>+ Add Page</span>
+      </button>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="main-content" id="main-content">
+      <!-- Pages will be rendered here -->
+    </main>
+    
+    <div class="download-all-bar">
+      <button id="download-all-btn" class="btn btn-primary">
+        <span>📄 Download All Pages (PDF)</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Item Modal -->
+  <div id="item-modal" class="modal-overlay">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="modal-title">Add New Item</h3>
+        <button class="modal-close" id="close-modal-btn">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form id="item-form">
+          <input type="hidden" id="item-id">
+          
+          <div class="form-group">
+            <label class="form-label">Item Details (English)</label>
+            <input type="text" id="item-en" class="form-input" placeholder="e.g. Dinner Set (Steel)" required>
+          </div>
+          
+          <div class="form-group">
+            <label class="form-label">Quantity</label>
+            <input type="text" id="item-qty" class="form-input" placeholder="e.g. 1 Set" required>
+          </div>
+          
+          <div class="form-group">
+            <label class="form-label"><span class="ur-label">اردو</span> Urdu Name</label>
+            <input type="text" id="item-ur" class="form-input ur-input" placeholder="ڈنر سیٹ (اسٹیل)" required>
+          </div>
+          
+          <div class="form-group">
+            <label class="form-label">Item Photo (Optional)</label>
+            <div class="img-upload-area" id="img-upload-box">
+              <input type="file" id="item-img" accept="image/*">
+              <img id="img-preview" class="img-preview-box" style="display:none;">
+              <div id="img-upload-text">
+                <div class="upload-icon">📷</div>
+                <div class="upload-text">Tap to select image</div>
+              </div>
+            </div>
+            <input type="hidden" id="item-img-data">
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" id="cancel-modal-btn">Cancel</button>
+        <button class="btn btn-gold" id="save-item-btn">Save Item</button>
+      </div>
+    </div>
+  </div>
+  
+  <!-- Welcome Details Edit Modal -->
+  <div id="welcome-modal" class="modal-overlay">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Edit Welcome Page</h3>
+        <button class="modal-close" id="close-welcome-btn">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form id="welcome-form">
+          <div class="welcome-edit-notice">
+            Upload the cover image to use it exactly as provided. If uploaded, text details below will be ignored.
+          </div>
+          <div class="form-group">
+            <label class="form-label">Cover Image (Optional)</label>
+            <div class="img-upload-area" id="welcome-img-upload-box">
+              <input type="file" id="welcome-img" accept="image/*">
+              <img id="welcome-img-preview" class="img-preview-box" style="display:none; width: 120px; height: auto;">
+              <div id="welcome-img-upload-text">
+                <div class="upload-icon">🖼️</div>
+                <div class="upload-text">Tap to select cover image</div>
+              </div>
+            </div>
+            <input type="hidden" id="welcome-img-data">
+          </div>
+          <hr style="margin: 1rem 0; border: none; border-top: 1px solid #e8d5b5;">
+          <div class="form-group">
+            <label class="form-label">Names (e.g. Bride & Groom)</label>
+            <input type="text" id="welcome-names" class="form-input" placeholder="Sara & Ali">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Date</label>
+            <input type="text" id="welcome-date" class="form-input" placeholder="October 15, 2026">
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-gold" id="save-welcome-btn">Save Details</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Progress Overlay -->
+  <div id="progress-overlay">
+    <div class="progress-box">
+      <div class="progress-icon">⏳</div>
+      <h4 id="progress-text">Generating PDF...</h4>
+      <div class="progress-bar-track">
+        <div class="progress-bar-fill" id="progress-bar"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="./js/db.js"></script>
+  <script src="./js/export.js"></script>
+  <script src="./js/app.js"></script>
+  <script src="./js/pwa.js"></script>
+</body>
+</html>
