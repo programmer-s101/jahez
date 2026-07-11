@@ -126,7 +126,7 @@ function createWelcomePageHTML() {
         <button class="btn btn-outline btn-sm" onclick="openWelcomeModal()">✏️ Upload Custom Cover</button>
         <button class="btn btn-primary btn-sm" onclick="exportPage('jahez-welcome', 'Welcome_Page')">⬇ Save Image</button>
       </div>
-      <div id="jahez-welcome" class="jahez-page welcome-page" style="padding: 0; display: block; width: 100%; aspect-ratio: 1 / 1.4142; background-image: url('${imgUrl}'); background-size: contain; background-repeat: no-repeat; background-position: center; background-color: #fdf6ec; border: none; box-shadow: none; min-height: auto;">
+      <div id="jahez-welcome" class="jahez-page welcome-page" style="padding: 0; display: block; width: 100%; aspect-ratio: 1 / 1.4142; background-image: url('${imgUrl}'); background-size: 100% 100%; border: none; box-shadow: none; min-height: auto;">
         <!-- Image is rendered as background-image for perfect PWA printing support -->
       </div>
     </div>
