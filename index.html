@@ -88,24 +88,14 @@
             <label class="form-label"><span class="ur-label">اردو</span> Urdu Name</label>
             <input type="text" id="item-ur" class="form-input ur-input" placeholder="ڈنر سیٹ (اسٹیل)" required>
           </div>
-          
-          <div class="form-group">
-            <label class="form-label">Item Photo (Optional)</label>
-            <div class="img-upload-area" id="img-upload-box">
-              <input type="file" id="item-img" accept="image/*">
-              <img id="img-preview" class="img-preview-box" style="display:none;">
-              <div id="img-upload-text">
-                <div class="upload-icon">📷</div>
-                <div class="upload-text">Tap to select image</div>
-              </div>
-            </div>
-            <input type="hidden" id="item-img-data">
-          </div>
         </form>
       </div>
-      <div class="modal-footer">
-        <button class="btn btn-outline" id="cancel-modal-btn">Cancel</button>
-        <button class="btn btn-gold" id="save-item-btn">Save Item</button>
+      <div class="modal-footer" style="justify-content: space-between; display: flex; width: 100%;">
+        <button class="btn btn-danger btn-sm" id="delete-item-modal-btn" style="display: none;">🗑️ Delete Item</button>
+        <div style="display: flex; gap: 0.5rem; margin-left: auto;">
+          <button class="btn btn-outline" id="cancel-modal-btn">Cancel</button>
+          <button class="btn btn-gold" id="save-item-btn">Save Item</button>
+        </div>
       </div>
     </div>
   </div>

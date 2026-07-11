@@ -6,6 +6,23 @@
 // Global export configs
 const EXPORT_SCALE = 2; // scale for html2canvas to improve quality
 
+function waitForImages(element) {
+  const images = element.querySelectorAll('img');
+  const promises = Array.from(images).map(img => {
+    if (img.complete) {
+      return img.decode ? img.decode().catch(() => {}) : Promise.resolve();
+    }
+    return new Promise(resolve => {
+      img.onload = () => {
+        if (img.decode) img.decode().then(resolve).catch(resolve);
+        else resolve();
+      };
+      img.onerror = resolve;
+    });
+  });
+  return Promise.all(promises);
+}
+
 /**
  * Export a single page as Image (PNG)
  */
@@ -13,14 +30,23 @@ window.exportPage = async (elementId, filename) => {
   const el = document.getElementById(elementId);
   if (!el) return;
 
-  // Temporarily force styles for accurate capture
-  const originalBorder = el.style.border;
-  const originalBoxShadow = el.style.boxShadow;
+  const isWelcome = elementId === 'jahez-welcome';
+  const originalWidth = el.style.width;
+  const originalHeight = el.style.height;
+  const originalAspectRatio = el.style.aspectRatio;
   
   try {
+    if (isWelcome) {
+      el.style.width = '700px';
+      el.style.height = '990px';
+      el.style.aspectRatio = 'auto';
+    }
+
+    await waitForImages(el);
+    
     const canvas = await html2canvas(el, {
       scale: EXPORT_SCALE,
-      useCORS: true,
+      useCORS: false,
       backgroundColor: '#fdf6ec',
       onclone: (clonedDoc) => {
         // Ensure actions buttons are hidden (handled by data-html2canvas-ignore in HTML)
@@ -34,6 +60,12 @@ window.exportPage = async (elementId, filename) => {
   } catch (error) {
     console.error("Export failed:", error);
     alert('Failed to save image.');
+  } finally {
+    if (isWelcome) {
+      el.style.width = originalWidth;
+      el.style.height = originalHeight;
+      el.style.aspectRatio = originalAspectRatio;
+    }
   }
 };
 
@@ -88,16 +120,51 @@ document.getElementById('download-all-btn').addEventListener('click', async () =
       progressBar.style.width = `${percent}%`;
       progressText.innerText = `Generating Page ${i + 1} of ${pagesToExport.length}...`;
       
-      // Wait a tick for UI update
+       // Wait a tick for UI update
       await new Promise(r => setTimeout(r, 50));
 
-      const canvas = await html2canvas(el, {
-        scale: EXPORT_SCALE,
-        useCORS: true,
-        backgroundColor: '#fdf6ec'
-      });
+      console.log(`Page ${i + 1} rendering: ID=${el.id}, element size=${el.offsetWidth}x${el.offsetHeight}`);
+      
+      const isWelcome = el.id === 'jahez-welcome';
+      const originalWidth = el.style.width;
+      const originalHeight = el.style.height;
+      const originalAspectRatio = el.style.aspectRatio;
+
+      if (isWelcome) {
+        el.style.width = '700px';
+        el.style.height = '990px';
+        el.style.aspectRatio = 'auto';
+      }
+
+      await waitForImages(el);
+      
+      let canvas;
+      try {
+        canvas = await html2canvas(el, {
+          scale: EXPORT_SCALE,
+          useCORS: false,
+          backgroundColor: '#fdf6ec'
+        });
+      } finally {
+        if (isWelcome) {
+          el.style.width = originalWidth;
+          el.style.height = originalHeight;
+          el.style.aspectRatio = originalAspectRatio;
+        }
+      }
+
+      console.log(`Page ${i + 1} canvas generated: size=${canvas.width}x${canvas.height}`);
+      
+      if (canvas.width === 0 || canvas.height === 0) {
+        throw new Error(`Captured canvas has 0 width or height for element #${el.id}. The element might be hidden or styled incorrectly.`);
+      }
 
       const imgData = canvas.toDataURL('image/jpeg', 0.95);
+      console.log(`Page ${i + 1} data URL prefix:`, imgData.substring(0, 60));
+      
+      if (imgData.startsWith('data:,')) {
+        throw new Error(`Tainted canvas error: Browser security blocked exporting the image data for #${el.id}. This usually means a cross-origin image was drawn on the canvas.`);
+      }
       
       // Calculate scaled dimensions to fit A4 while maintaining aspect ratio
       const imgProps = pdf.getImageProperties(imgData);

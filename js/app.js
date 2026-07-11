@@ -19,6 +19,7 @@ const els = {
   closeModalBtn: document.getElementById('close-modal-btn'),
   cancelModalBtn: document.getElementById('cancel-modal-btn'),
   saveItemBtn: document.getElementById('save-item-btn'),
+  deleteItemModalBtn: document.getElementById('delete-item-modal-btn'),
   itemForm: document.getElementById('item-form'),
   
   // Welcome Modal
@@ -29,14 +30,27 @@ const els = {
   welcomeImgInput: document.getElementById('welcome-img'),
   welcomeImgPreview: document.getElementById('welcome-img-preview'),
   welcomeImgData: document.getElementById('welcome-img-data'),
-  welcomeImgUploadText: document.getElementById('welcome-img-upload-text'),
-  
-  // Image Input
-  imgInput: document.getElementById('item-img'),
-  imgPreviewBox: document.getElementById('img-preview'),
-  imgUploadText: document.getElementById('img-upload-text'),
-  imgData: document.getElementById('item-img-data')
+  welcomeImgUploadText: document.getElementById('welcome-img-upload-text')
 };
+
+let defaultWelcomeImgData = '';
+
+function imageToDataUri(url) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = function() {
+      const canvas = document.createElement('canvas');
+      canvas.width = this.naturalWidth;
+      canvas.height = this.naturalHeight;
+      canvas.getContext('2d').drawImage(this, 0, 0);
+      resolve(canvas.toDataURL('image/png'));
+    };
+    img.onerror = function() {
+      resolve(url);
+    };
+    img.src = url;
+  });
+}
 
 // --- Initialization ---
 async function initApp() {
@@ -46,6 +60,9 @@ async function initApp() {
   // Ensure array
   if (!appData.pages) appData.pages = [];
   if (!appData.welcomeDetails) appData.welcomeDetails = { names: '', date: '' };
+
+  // Pre-load default welcome cover as base64 to avoid html2canvas path resolution issues
+  defaultWelcomeImgData = await imageToDataUri('assets/welcome-bg.png');
 
   renderTabs();
   renderAllPages();
@@ -101,8 +118,8 @@ function createWelcomePageHTML() {
   const d = appData.welcomeDetails;
   
   // Use custom uploaded cover if exists, otherwise default to generated cover image
-  const imgUrl = d.image || 'assets/welcome-bg.png';
-  const content = `<img src="${imgUrl}" style="width: 100%; height: auto; display: block;" data-html2canvas-ignore="false">`;
+  const imgUrl = d.image || defaultWelcomeImgData || 'assets/welcome-bg.png';
+  const content = `<img src="${imgUrl}" style="width: 100%; height: 100%; object-fit: contain; display: block;" data-html2canvas-ignore="false">`;
 
   wrap.innerHTML = `
     <div class="page-preview-wrapper">
@@ -111,7 +128,7 @@ function createWelcomePageHTML() {
         <button class="btn btn-outline btn-sm" onclick="openWelcomeModal()">✏️ Upload Custom Cover</button>
         <button class="btn btn-primary btn-sm" onclick="exportPage('jahez-welcome', 'Welcome_Page')">⬇ Save Image</button>
       </div>
-      <div id="jahez-welcome" class="jahez-page welcome-page" style="padding: 0; display: block; background: transparent; border: none; box-shadow: none; min-height: auto;">
+      <div id="jahez-welcome" class="jahez-page welcome-page" style="padding: 0; display: block; width: 100%; aspect-ratio: 1 / 1.4142; background: transparent; border: none; box-shadow: none; min-height: auto;">
         ${content}
       </div>
     </div>
@@ -145,7 +162,6 @@ function createListPageHTML(page, pageNumber) {
         <td class="ur-text">${item.ur}</td>
         <td class="actions-cell" data-html2canvas-ignore="true">
           <button class="row-action-btn" onclick="editItem('${page.id}', ${idx})">✏️</button>
-          <button class="row-action-btn" onclick="deleteItem('${page.id}', ${idx})">❌</button>
         </td>
       </tr>
     `).join('');
@@ -168,10 +184,17 @@ function createListPageHTML(page, pageNumber) {
     `;
   }
 
+  const isPageFull = page.items.length >= 16;
+  const displayDate = page.customDate || dateStr;
+
   wrap.innerHTML = `
     <div class="page-preview-wrapper">
       <div class="page-controls">
         <h2>Page ${pageNumber}</h2>
+        <div style="display: flex; align-items: center; gap: 0.35rem; margin-right: 0.5rem;" data-html2canvas-ignore="true">
+          <label style="font-size: 0.78rem; font-weight: 500; color: var(--text-mid);">Edit Date:</label>
+          <input type="text" class="form-input" style="padding: 0.2rem 0.4rem; font-size: 0.78rem; width: 100px; height: auto;" value="${displayDate}" onchange="updatePageDate('${page.id}', this.value)">
+        </div>
         <button class="btn btn-outline btn-sm btn-danger" onclick="deletePage('${page.id}')">🗑️ Delete Page</button>
         <button class="btn btn-primary btn-sm" onclick="exportPage('jahez-page-${page.id}', 'Jahez_Page_${pageNumber}')">⬇ Save Image</button>
       </div>
@@ -182,7 +205,7 @@ function createListPageHTML(page, pageNumber) {
           <div class="lp-title-en">JAHEZ LIST ♥</div>
           <div class="lp-meta">
             <div class="lp-meta-box">Page: ${pageNumber}</div>
-            <div class="lp-meta-box">Date: ${dateStr}</div>
+            <div class="lp-meta-box">Date: ${displayDate}</div>
           </div>
         </div>
         <table class="items-table">
@@ -197,7 +220,7 @@ function createListPageHTML(page, pageNumber) {
           </thead>
           <tbody>
             ${rows}
-            <tr class="add-item-row" data-html2canvas-ignore="true">
+            <tr class="add-item-row" data-html2canvas-ignore="true" style="${isPageFull ? 'display: none;' : ''}">
               <td colspan="5">
                 <button class="btn btn-gold btn-sm" onclick="openItemModal('${page.id}')">+ Add New Item</button>
               </td>
@@ -295,12 +318,7 @@ window.openItemModal = (pageId) => {
   
   currentEditItemIndex = -1;
   els.itemForm.reset();
-  
-  // Reset image preview
-  els.imgPreviewBox.style.display = 'none';
-  els.imgPreviewBox.src = '';
-  els.imgUploadText.style.display = 'block';
-  els.imgData.value = '';
+  els.deleteItemModalBtn.style.display = 'none';
   
   document.getElementById('modal-title').innerText = 'Add New Item';
   els.itemModal.classList.add('open');
@@ -316,30 +334,10 @@ window.editItem = (pageId, itemIndex) => {
   document.getElementById('item-qty').value = item.qty;
   document.getElementById('item-ur').value = item.ur;
   
-  if (item.image) {
-    els.imgPreviewBox.src = item.image;
-    els.imgPreviewBox.style.display = 'block';
-    els.imgUploadText.style.display = 'none';
-    els.imgData.value = item.image;
-  } else {
-    els.imgPreviewBox.style.display = 'none';
-    els.imgPreviewBox.src = '';
-    els.imgUploadText.style.display = 'block';
-    els.imgData.value = '';
-  }
+  els.deleteItemModalBtn.style.display = 'inline-flex';
   
   document.getElementById('modal-title').innerText = 'Edit Item';
   els.itemModal.classList.add('open');
-};
-
-window.deleteItem = async (pageId, itemIndex) => {
-  if (confirm('Delete this item?')) {
-    const page = appData.pages.find(p => p.id === pageId);
-    page.items.splice(itemIndex, 1);
-    await DB.save(appData);
-    renderAllPages();
-    switchTab(pageId);
-  }
 };
 
 const closeItemModal = () => els.itemModal.classList.remove('open');
@@ -352,7 +350,6 @@ els.saveItemBtn.onclick = async (e) => {
   const en = document.getElementById('item-en').value.trim();
   const qty = document.getElementById('item-qty').value.trim();
   const ur = document.getElementById('item-ur').value.trim();
-  const image = document.getElementById('item-img-data').value;
   
   if (!en || !qty || !ur) {
     alert('Please fill out English name, Quantity, and Urdu name.');
@@ -366,9 +363,11 @@ els.saveItemBtn.onclick = async (e) => {
       alert("To fit perfectly in A4 PDF, a maximum of 16 items is allowed per page. Please add a new page (+ Add Page) for more items!");
       return;
     }
-    page.items.push({ en, qty, ur, image });
+    page.items.push({ en, qty, ur });
   } else {
-    page.items[currentEditItemIndex] = { en, qty, ur, image };
+    // Preserve image if any exists from old data, but otherwise just save text fields
+    const oldItem = page.items[currentEditItemIndex];
+    page.items[currentEditItemIndex] = { en, qty, ur, image: oldItem ? oldItem.image : undefined };
   }
   
   await DB.save(appData);
@@ -377,46 +376,36 @@ els.saveItemBtn.onclick = async (e) => {
   switchTab(currentPageId);
 };
 
-// --- Image Upload (Base64 conversion) ---
-els.imgInput.addEventListener('change', (e) => {
-  const file = e.target.files[0];
-  if (!file) return;
-  
-  const reader = new FileReader();
-  reader.onload = (ev) => {
-    // Basic resize before saving to base64 to save DB space
-    const img = new Image();
-    img.src = ev.target.result;
-    img.onload = () => {
-      const canvas = document.createElement('canvas');
-      const MAX_WIDTH = 400;
-      let width = img.width;
-      let height = img.height;
-
-      if (width > MAX_WIDTH) {
-        height = Math.round((height * MAX_WIDTH) / width);
-        width = MAX_WIDTH;
-      }
-      canvas.width = width;
-      canvas.height = height;
-      const ctx = canvas.getContext('2d');
-      ctx.drawImage(img, 0, 0, width, height);
-      
-      const resizedBase64 = canvas.toDataURL('image/jpeg', 0.8);
-      
-      els.imgPreviewBox.src = resizedBase64;
-      els.imgPreviewBox.style.display = 'block';
-      els.imgUploadText.style.display = 'none';
-      els.imgData.value = resizedBase64;
-    };
-  };
-  reader.readAsDataURL(file);
-});
-
+window.updatePageDate = async (pageId, newDate) => {
+  const page = appData.pages.find(p => p.id === pageId);
+  if (page) {
+    page.customDate = newDate;
+    await DB.save(appData);
+    renderAllPages();
+    switchTab(pageId);
+  }
+};
 
 // --- Events ---
 function setupEvents() {
   els.addPageBtn.addEventListener('click', addPage);
+
+  // Modal Delete Item Button Click
+  if (els.deleteItemModalBtn) {
+    els.deleteItemModalBtn.onclick = async (e) => {
+      e.preventDefault();
+      if (confirm('Are you sure you want to delete this item?')) {
+        const page = appData.pages.find(p => p.id === currentPageId);
+        if (page && currentEditItemIndex !== -1) {
+          page.items.splice(currentEditItemIndex, 1);
+          await DB.save(appData);
+          closeItemModal();
+          renderAllPages();
+          switchTab(currentPageId);
+        }
+      }
+    };
+  }
   
   // Welcome Image Upload Event
   if (els.welcomeImgInput) {
