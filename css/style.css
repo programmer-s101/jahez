@@ -685,8 +685,8 @@ body {
   .lp-title-ur  { font-size: 1.5rem; }
   .items-table  { font-size: 0.72rem; }
   .btn          { font-size: 0.78rem; padding: 0.4rem 0.75rem; }
-  .modal        { max-width: 100%; border-radius: 12px 12px 0 0; }
-  .modal-overlay { align-items: flex-end; padding: 0; }
+  .modal        { max-width: 90%; border-radius: 12px; }
+  .modal-overlay { align-items: center; padding: 1rem; }
   .page-controls { justify-content: flex-start; }
 }
 
