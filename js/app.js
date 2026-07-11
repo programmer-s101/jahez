@@ -102,7 +102,7 @@ function createWelcomePageHTML() {
   
   // Use custom uploaded cover if exists, otherwise default to generated cover image
   const imgUrl = d.image || 'assets/welcome-bg.png';
-  const content = `<img src="${imgUrl}" style="width: 100%; height: 100%; object-fit: contain; max-height: 100%;" data-html2canvas-ignore="false">`;
+  const content = `<img src="${imgUrl}" style="width: 100%; height: auto; display: block;" data-html2canvas-ignore="false">`;
 
   wrap.innerHTML = `
     <div class="page-preview-wrapper">
@@ -111,7 +111,7 @@ function createWelcomePageHTML() {
         <button class="btn btn-outline btn-sm" onclick="openWelcomeModal()">✏️ Upload Custom Cover</button>
         <button class="btn btn-primary btn-sm" onclick="exportPage('jahez-welcome', 'Welcome_Page')">⬇ Save Image</button>
       </div>
-      <div id="jahez-welcome" class="jahez-page welcome-page" style="padding: 0; display: flex; align-items: center; justify-content: center; background: transparent; border: none; box-shadow: none;">
+      <div id="jahez-welcome" class="jahez-page welcome-page" style="padding: 0; display: block; background: transparent; border: none; box-shadow: none; min-height: auto;">
         ${content}
       </div>
     </div>
