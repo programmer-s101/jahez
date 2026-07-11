@@ -36,10 +36,13 @@ window.exportPage = async (elementId, filename) => {
   const originalAspectRatio = el.style.aspectRatio;
   
   try {
+    // Force standard desktop width (700px) during export for high-res output on mobile
+    el.style.width = '700px';
     if (isWelcome) {
-      el.style.width = '700px';
       el.style.height = '990px';
       el.style.aspectRatio = 'auto';
+    } else {
+      el.style.height = 'auto';
     }
 
     await waitForImages(el);
@@ -61,9 +64,9 @@ window.exportPage = async (elementId, filename) => {
     console.error("Export failed:", error);
     alert('Failed to save image.');
   } finally {
+    el.style.width = originalWidth;
+    el.style.height = originalHeight;
     if (isWelcome) {
-      el.style.width = originalWidth;
-      el.style.height = originalHeight;
       el.style.aspectRatio = originalAspectRatio;
     }
   }
@@ -130,10 +133,13 @@ document.getElementById('download-all-btn').addEventListener('click', async () =
       const originalHeight = el.style.height;
       const originalAspectRatio = el.style.aspectRatio;
 
+      // Force standard desktop width (700px) during export for high-res output on mobile
+      el.style.width = '700px';
       if (isWelcome) {
-        el.style.width = '700px';
         el.style.height = '990px';
         el.style.aspectRatio = 'auto';
+      } else {
+        el.style.height = 'auto';
       }
 
       await waitForImages(el);
@@ -146,9 +152,9 @@ document.getElementById('download-all-btn').addEventListener('click', async () =
           backgroundColor: '#fdf6ec'
         });
       } finally {
+        el.style.width = originalWidth;
+        el.style.height = originalHeight;
         if (isWelcome) {
-          el.style.width = originalWidth;
-          el.style.height = originalHeight;
           el.style.aspectRatio = originalAspectRatio;
         }
       }
